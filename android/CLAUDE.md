@@ -62,4 +62,4 @@ Hilt `@Module` classes must be `public` — they cannot be `internal` because Hi
 
 ## Networking
 
-`:app:data` has Retrofit 3.0.0 + Moshi 1.15.2 (`moshi-kotlin` with `KotlinJsonAdapterFactory`) + `converter-moshi`. `Moshi` and `Retrofit` instances are provided by `DataModule`. No API services are defined yet.
+`:app:data` has Retrofit 3.0.0 + Moshi 1.15.2 (`moshi-kotlin` with `KotlinJsonAdapterFactory`) + `converter-moshi`. `Moshi` and `Retrofit` instances are provided by `DataModule` with base URL `https://music-player-6odl.onrender.com/`. No API services are defined yet.
