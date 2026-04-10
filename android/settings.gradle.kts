@@ -24,3 +24,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "Music Player"
 include(":app")
+include(":app:domain")
+include(":app:data")
