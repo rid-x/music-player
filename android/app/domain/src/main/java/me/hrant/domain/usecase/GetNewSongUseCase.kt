@@ -3,6 +3,7 @@ package me.hrant.domain.usecase
 import me.hrant.domain.repository.DownloadRepository
 import me.hrant.domain.repository.MusicRepository
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
 
 interface GetNewSongUseCase {
     suspend operator fun invoke(
@@ -30,6 +31,8 @@ internal class GetNewSongUseCaseImpl @Inject constructor(
                 .downloadSong(song, filesDirPath, onProgress)
                 .map { it.path }
         }
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
         Result.failure(e)
     }

@@ -1,5 +1,6 @@
 package me.hrant.data.repository
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import me.hrant.data.remote.FileApi
@@ -37,6 +38,8 @@ internal class DownloadRepositoryImpl @Inject constructor(
             writeResponseBodyToFile(body, outputFile, onProgress)
 
             Result.success(outputFile)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }
