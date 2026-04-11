@@ -2,11 +2,14 @@ package me.hrant.data.di
 
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
+import dagger.Binds
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import me.hrant.data.remote.MusicApiService
+import me.hrant.data.repository.MusicRepositoryImpl
+import me.hrant.domain.repository.MusicRepository
 import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
 import javax.inject.Singleton
@@ -14,6 +17,9 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class DataModule {
+
+    @Binds
+    internal abstract fun bindMusicRepository(impl: MusicRepositoryImpl): MusicRepository
 
     companion object {
 

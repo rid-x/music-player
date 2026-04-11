@@ -39,6 +39,7 @@ kotlin {
 }
 
 dependencies {
+    implementation(project(":app:domain"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
     implementation(libs.material)
