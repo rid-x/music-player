@@ -18,4 +18,8 @@ dependencies {
     implementation(libs.hilt.core)
     ksp(libs.dagger.compiler)
     ksp(libs.dagger.hilt.compiler)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.mockk)
 }

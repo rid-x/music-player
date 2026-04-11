@@ -33,12 +33,16 @@ abstract class DataModule {
 
         @Provides
         @Singleton
-        internal fun provideMoshi(): Moshi = Moshi.Builder().add(KotlinJsonAdapterFactory()).build()
+        internal fun provideMoshi(): Moshi = Moshi.Builder()
+            .add(KotlinJsonAdapterFactory())
+            .build()
 
         @Provides
         @Singleton
-        internal fun provideRetrofit(moshi: Moshi): Retrofit = Retrofit.Builder().baseUrl(BASE_URL)
-            .addConverterFactory(MoshiConverterFactory.create(moshi)).build()
+        internal fun provideRetrofit(moshi: Moshi): Retrofit = Retrofit.Builder()
+            .baseUrl(BASE_URL)
+            .addConverterFactory(MoshiConverterFactory.create(moshi))
+            .build()
 
         @Provides
         @Singleton
