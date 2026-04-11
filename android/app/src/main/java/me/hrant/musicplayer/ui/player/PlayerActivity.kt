@@ -1,13 +1,18 @@
 package me.hrant.musicplayer.ui.player
 
+import android.Manifest
 import android.content.ComponentName
 import android.content.Intent
 import android.content.ServiceConnection
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -54,6 +59,8 @@ class PlayerActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         setContent {
+            RequestNotificationPermission()
+
             MusicPlayerTheme {
                 Scaffold(
                     modifier = Modifier.fillMaxSize()
@@ -106,6 +113,23 @@ class PlayerActivity : ComponentActivity() {
             putExtra(PARAM_AUDIO_PATH, filePath)
         }
         ContextCompat.startForegroundService(this, intent)
+    }
+}
+
+@Composable
+private fun PlayerActivity.RequestNotificationPermission() {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        val launcher = rememberLauncherForActivityResult(
+            ActivityResultContracts.RequestPermission()
+        ) { }
+
+        LaunchedEffect(Unit) {
+            if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED
+            ) {
+                launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
     }
 }
 
