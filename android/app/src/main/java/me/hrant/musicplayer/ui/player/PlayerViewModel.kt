@@ -15,7 +15,7 @@ internal class PlayerViewModel @Inject constructor(
     private val getNewSongUseCase: GetNewSongUseCase,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow<PlayerUiState>(PlayerUiState.Loading())
+    private val _uiState = MutableStateFlow<PlayerUiState>(PlayerUiState.Idle)
     val uiState: StateFlow<PlayerUiState> = _uiState.asStateFlow()
 
     fun onIntent(intent: PlayerIntent) {
@@ -44,6 +44,7 @@ internal class PlayerViewModel @Inject constructor(
 }
 
 internal sealed class PlayerUiState {
+    data object Idle : PlayerUiState()
     data class Loading(val progress: Int? = null) : PlayerUiState()
     data class Success(val filePath: String) : PlayerUiState()
     data class Error(val message: String) : PlayerUiState()
