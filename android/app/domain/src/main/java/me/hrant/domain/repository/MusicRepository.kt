@@ -1,7 +1,9 @@
 package me.hrant.domain.repository
 
-import me.hrant.domain.model.Song
-
 interface MusicRepository {
-    suspend fun getNewSong(): Song
+    suspend fun getNewSong(
+        filesDirPath: String,
+        force: Boolean = false,
+        onProgress: ((Int) -> Unit)? = null,
+    ): Result<String>
 }

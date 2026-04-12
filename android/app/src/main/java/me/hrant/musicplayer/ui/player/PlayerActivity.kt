@@ -15,16 +15,19 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
@@ -144,32 +147,34 @@ private fun MainScreen(
     viewModel: PlayerViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
-    val uiState = viewModel.uiState.collectAsStateWithLifecycle()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(Unit) {
+        viewModel.onIntent(PlayerIntent.LoadNewSong(filesDirPath = context.filesDir.path))
+    }
 
     Column(
         modifier = modifier.padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        when (val state = uiState.value) {
-            PlayerUiState.Idle -> {
-                Text("Click the button to load a new song.")
-                LoadNewSongButton {
-                    viewModel.onIntent(
-                        PlayerIntent.LoadNewSong(
-                            filesDirPath = context.filesDir.path
-                        )
-                    )
-                }
-            }
+        LoadNewSongButton {
+            viewModel.onIntent(
+                PlayerIntent.LoadNewSong(
+                    force = true,
+                    filesDirPath = context.filesDir.path
+                )
+            )
+        }
+
+        SyncButton(
+            checked = uiState.isAutoSyncEnabled,
+            onCheckedChange = { viewModel.onIntent(PlayerIntent.ToggleSync) },
+        )
+
+        when (val state = uiState) {
+            is PlayerUiState.Idle -> Unit
 
             is PlayerUiState.Loading -> {
-                LoadNewSongButton {
-                    viewModel.onIntent(
-                        PlayerIntent.LoadNewSong(
-                            filesDirPath = context.filesDir.path
-                        )
-                    )
-                }
                 Text("Loading... ${state.progress ?: ""}")
             }
 
@@ -177,46 +182,22 @@ private fun MainScreen(
                 LaunchedEffect(state.filePath) {
                     onLoadSong(state.filePath)
                 }
-
-                LoadNewSongButton {
-                    viewModel.onIntent(
-                        PlayerIntent.LoadNewSong(
-                            filesDirPath = context.filesDir.path
-                        )
-                    )
-                }
-
                 Text("Loaded: ${state.filePath}")
-
-                MusicPlayerComposable(
-                    isPlaying = playbackState?.isPlaying ?: false,
-                    currentPosition = playbackState?.currentPosition ?: 0L,
-                    duration = playbackState?.duration ?: 0L,
-                    onPlayPause = onPlayPause,
-                    onSeek = onSeek,
-                    onRestart = onRestart,
-                )
-
-                if (playbackState != null) {
-                    Text("Is playing: ${playbackState.isPlaying}")
-                    Text("Current position: ${playbackState.currentPosition}")
-                    Text("Duration: ${playbackState.duration}")
-                } else {
-                    Text("Player service is not connected")
-                }
             }
 
             is PlayerUiState.Error -> {
-                LoadNewSongButton {
-                    viewModel.onIntent(
-                        PlayerIntent.LoadNewSong(
-                            filesDirPath = context.filesDir.path
-                        )
-                    )
-                }
                 Text("Error: ${state.message}")
             }
         }
+
+        MusicPlayerComposable(
+            isPlaying = playbackState?.isPlaying ?: false,
+            currentPosition = playbackState?.currentPosition ?: 0L,
+            duration = playbackState?.duration ?: 0L,
+            onPlayPause = onPlayPause,
+            onSeek = onSeek,
+            onRestart = onRestart,
+        )
     }
 }
 
@@ -226,6 +207,23 @@ private fun LoadNewSongButton(
 ) {
     Button(onClick = onClick) {
         Text("Load New Song")
+    }
+}
+
+@Composable
+private fun SyncButton(
+    checked: Boolean,
+    onCheckedChange: ((Boolean) -> Unit)?,
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("Enable Auto Sync")
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+        )
     }
 }
 
