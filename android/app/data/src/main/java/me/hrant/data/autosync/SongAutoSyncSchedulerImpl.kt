@@ -1,6 +1,7 @@
 package me.hrant.data.autosync
 
 import androidx.concurrent.futures.await
+import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
@@ -14,6 +15,7 @@ import javax.inject.Singleton
 
 private const val AUTO_SYNC_WORK_NAME = "AutoSyncSongsWork"
 private const val AUTO_SYNC_WORK_REPEAT_INTERVAL = 15L
+private const val AUTO_SYNC_WORK_BACKOFF_DELAY = 1L
 
 @Singleton
 internal class SongAutoSyncSchedulerImpl @Inject constructor(
@@ -29,6 +31,11 @@ internal class SongAutoSyncSchedulerImpl @Inject constructor(
                 Constraints.Builder()
                     .setRequiredNetworkType(NetworkType.CONNECTED)
                     .build()
+            )
+            .setBackoffCriteria(
+                backoffPolicy = BackoffPolicy.LINEAR,
+                backoffDelay = AUTO_SYNC_WORK_BACKOFF_DELAY,
+                timeUnit = TimeUnit.MINUTES
             )
             .build()
 

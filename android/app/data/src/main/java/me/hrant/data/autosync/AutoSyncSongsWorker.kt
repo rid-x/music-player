@@ -21,7 +21,7 @@ internal class AutoSyncSongsWorker @AssistedInject constructor(
             filesDirPath = applicationContext.filesDir.path
         ).fold(
             onSuccess = { Result.success() },
-            onFailure = { Result.failure() },
+            onFailure = { Result.retry() },
         )
     }
 }
