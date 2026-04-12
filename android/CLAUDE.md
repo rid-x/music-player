@@ -1,65 +1,121 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+This file gives repository-specific guidance for code agents working in this project.
 
-## Build & Run
+## Project Overview
+
+This is a multi-module Android music player built with Kotlin, Jetpack Compose, Hilt, WorkManager, Retrofit, Moshi, DataStore, and Media3 ExoPlayer.
+
+Modules:
+
+| Module | Package | Role |
+|---|---|---|
+| `:app` | `me.hrant.musicplayer` | Android app, Compose UI, foreground playback service, app DI |
+| `:app:data` | `me.hrant.data` | Networking, file download, local song cache, auto-sync scheduler |
+| `:app:domain` | `me.hrant.domain` | Domain models, repository contracts, use cases, scheduler abstraction |
+
+Current toolchain from Gradle config:
+
+- AGP `9.1.0`
+- Kotlin `2.3.20`
+- Java/Kotlin target `17`
+- Compose BOM `2026.03.01`
+- `minSdk 29`, `targetSdk 36`, `compileSdk 36.1`
+- KSP is used; there is no KAPT
+
+## Build & Test
 
 ```bash
-# Build debug APK
 ./gradlew assembleDebug
-
-# Build release APK
 ./gradlew assembleRelease
-
-# Install on connected device/emulator
 ./gradlew installDebug
-
-# Run unit tests
 ./gradlew test
-
-# Run a single unit test class
-./gradlew test --tests "me.hrant.musicplayer.ExampleUnitTest"
-
-# Run instrumented (on-device) tests
 ./gradlew connectedAndroidTest
-
-# Lint
 ./gradlew lint
+
+# Focused module runs
+./gradlew :app:testDebugUnitTest
+./gradlew :app:data:test
+./gradlew :app:domain:test
 ```
 
-## Architecture & Stack
+## App Flow
 
-Multi-module Android project with three Gradle modules:
+- `PlayerActivity` is the launcher activity.
+- On startup it requests notification permission on Android 13+.
+- `PlayerViewModel` loads the current song through `GetNewSongUseCase`.
+- Successful loads return a file path under `applicationContext.filesDir`.
+- `PlayerService` runs as a foreground media playback service and owns the singleton `ExoPlayer`.
+- Compose UI binds to the service and renders playback state from `playerState`.
+- The UI also exposes an auto-sync toggle backed by WorkManager.
 
-| Module | Type | Package | Role |
-|---|---|---|---|
-| `:app` | Android application | `me.hrant.musicplayer` | UI, Compose screens, entry point |
-| `:app:domain` | Pure Kotlin JVM library | `me.hrant.domain` | Business logic, use cases (no Android deps) |
-| `:app:data` | Android library | `me.hrant.data` | Data sources, Retrofit networking |
+## Data Flow
 
-- **Kotlin** + **Jetpack Compose** (Material3, BOM `2026.02.01`)
-- **AGP 9.1.0**, **Kotlin 2.2.10**, **Gradle 9.3.1**, **Java 17**
-- `minSdk 29`, `targetSdk 36` (compileSdk 36.1)
-- **KSP 2.3.6** for annotation processing (no KAPT)
+- `MusicApiService.getNewSong()` fetches song metadata from `GET /songs/new`.
+- `FileApi.downloadFile(@Url ...)` streams the actual audio file.
+- `MusicRepositoryImpl` first checks the local cache and previously-downloaded file unless `force = true`.
+- `DownloadRepositoryImpl` saves audio as `song_<id>.mp3` in the app files directory and reports progress.
+- `LocalSongCacheImpl` stores the last song metadata in DataStore preferences.
 
-Dependencies are managed via **version catalog** at `gradle/libs.versions.toml`.
+Base API URL is defined in `DataModule`:
+
+- `https://music-player-6odl.onrender.com/`
+
+## Auto Sync
+
+- `SongAutoSyncSchedulerImpl` schedules unique periodic work every 15 minutes with network-required constraints.
+- `AutoSyncSongsWorker` calls `GetNewSongUseCase(force = true, filesDirPath = applicationContext.filesDir.path)`.
+- Auto-sync state in the UI is derived from whether the unique periodic work is currently enqueued or running.
 
 ## Dependency Injection
 
-Hilt 2.59.2 is wired across all three modules:
+Hilt is wired across all modules:
 
-| Module | Hilt setup |
-|---|---|
-| `:app` | `@HiltAndroidApp` on `MusicPlayerApp`, `@AndroidEntryPoint` on `MainActivity` |
-| `:app:data` | `hilt-android` + `hilt-android-compiler` via KSP; `DataModule` in `me.hrant.data.di` |
-| `:app:domain` | `dagger` + `hilt-core` + `dagger-compiler` via KSP (no Android deps); `DomainModule` in `me.hrant.domain.di` |
+- `MusicPlayerApp` is `@HiltAndroidApp` and provides WorkManager configuration through `HiltWorkerFactory`.
+- `PlayerActivity` and `PlayerService` are `@AndroidEntryPoint`.
+- `PresentationModule` provides the singleton `ExoPlayer`.
+- `DataModule` binds repositories, cache, and scheduler, and provides Retrofit, Moshi, WorkManager, and DataStore.
+- `DomainModule` binds use case interfaces to implementations.
 
-**`DataModule`** (`abstract class` + `companion object`) — `@Binds` for repository interfaces go in the abstract class body; `@Provides` for `Moshi`, `Retrofit`, and API services go in the `companion object`.
+Important boundary rule:
 
-**`DomainModule`** (`abstract class`) — `@Binds` for use case interfaces go here.
+- Keep abstractions in `:app:domain`.
+- `:app` should depend on use cases and domain contracts, not concrete data implementations.
 
-Hilt `@Module` classes must be `public` — they cannot be `internal` because Hilt's generated component in `:app` references them directly across module boundaries.
+## Testing
 
-## Networking
+Current tests are JUnit 4 based.
 
-`:app:data` has Retrofit 3.0.0 + Moshi 1.15.2 (`moshi-kotlin` with `KotlinJsonAdapterFactory`) + `converter-moshi`. `Moshi` and `Retrofit` instances are provided by `DataModule` with base URL `https://music-player-6odl.onrender.com/`. No API services are defined yet.
+- `:app` tests `PlayerViewModel`
+- `:app:data` tests `DownloadRepositoryImpl` with `MockWebServer`
+- `:app:domain` tests `GetNewSongUseCaseImpl`
+
+Useful libraries already present:
+
+- `kotlinx-coroutines-test`
+- `MockK`
+- `MockWebServer`
+- AndroidX test + Espresso + Compose UI test dependencies
+
+When changing behavior:
+
+- Add JVM tests for use cases, repositories, and view-model state transitions first.
+- Use instrumentation tests only for Android framework, WorkManager, or Compose/device behavior.
+
+## Code Conventions
+
+- Kotlin official style is enabled in `gradle.properties`.
+- Use 4-space indentation.
+- Keep package names lowercase and types in `PascalCase`.
+- Follow the current naming scheme: `*UseCase`, `*Repository`, `*RepositoryImpl`, `*Module`, `*Worker`, `*ViewModel`.
+- Keep UI code in `app/src/main/java/.../ui`, DI code in `.../di`, and remote/local implementations in `:app:data`.
+
+## Notes For Future Docs
+
+If you later write or update `README.md`, describe the project as:
+
+- a Compose-based Android music player,
+- downloading the latest song from a backend,
+- caching the last successful song locally,
+- playing audio through a foreground Media3 service,
+- and optionally refreshing songs in the background with WorkManager.
